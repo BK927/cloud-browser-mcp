@@ -1,0 +1,289 @@
+{
+ "source": "Text masking cases shared with the U56 web-read skill, which runs the same TOKEN, SECRET_ASSIGNMENT and AUTHORIZATION rules (synthetic values only). Update both copies together.",
+ "cases": [
+  {
+   "id": "audit-password",
+   "input": "password: AUDIT_DUMMY_123",
+   "expected": "password=[REDACTED]",
+   "secrets": [
+    "AUDIT_DUMMY_123"
+   ]
+  },
+  {
+   "id": "audit-otp",
+   "input": "otp=123456",
+   "expected": "otp=[REDACTED]",
+   "secrets": [
+    "123456"
+   ]
+  },
+  {
+   "id": "audit-authorization-basic",
+   "input": "Authorization: Basic AUDIT_DUMMY_123",
+   "expected": "Authorization=[REDACTED]",
+   "secrets": [
+    "AUDIT_DUMMY_123"
+   ]
+  },
+  {
+   "id": "audit-authorization-short-bearer",
+   "input": "Authorization: Bearer DUMMY123",
+   "expected": "Authorization=[REDACTED]",
+   "secrets": [
+    "DUMMY123"
+   ]
+  },
+  {
+   "id": "audit-authorization-long-bearer",
+   "input": "Authorization: Bearer AUDIT_LONG_DUMMY_CREDENTIAL_123456",
+   "expected": "Authorization=[REDACTED]",
+   "secrets": [
+    "AUDIT_LONG_DUMMY_CREDENTIAL_123456"
+   ]
+  },
+  {
+   "id": "authorization-basic-padding",
+   "input": "Authorization: Basic ZHVtbXk6cGFzcw==",
+   "expected": "Authorization=[REDACTED]",
+   "secrets": [
+    "ZHVtbXk6cGFzcw=="
+   ]
+  },
+  {
+   "id": "authorization-basic-single-padding",
+   "input": "Authorization: Basic ZHVtbXk6cGFzc3c= title=Hello",
+   "expected": "Authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "ZHVtbXk6cGFzc3c="
+   ]
+  },
+  {
+   "id": "authorization-bearer-no-digit",
+   "input": "Authorization: Bearer DUMMY_CREDENTIAL_WITHOUT_DIGITS",
+   "expected": "Authorization=[REDACTED]",
+   "secrets": [
+    "DUMMY_CREDENTIAL_WITHOUT_DIGITS"
+   ]
+  },
+  {
+   "id": "authorization-other-schemes",
+   "input": "Authorization: Digest DUMMY_DIGEST; Authorization=Token DUMMY_TOKEN; Authorization: Negotiate DUMMY_NEGOTIATE; Authorization: CustomScheme DUMMY_CUSTOM",
+   "expected": "Authorization=[REDACTED]; Authorization=[REDACTED]; Authorization=[REDACTED]; Authorization=[REDACTED]",
+   "secrets": [
+    "DUMMY_DIGEST",
+    "DUMMY_TOKEN",
+    "DUMMY_NEGOTIATE",
+    "DUMMY_CUSTOM"
+   ]
+  },
+  {
+   "id": "authorization-digest-quoted-credential",
+   "input": "Authorization: Digest username=\"DUMMY DIGEST USER\" title=Hello",
+   "expected": "Authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY DIGEST USER"
+   ]
+  },
+  {
+   "id": "authorization-lowercase-equals",
+   "input": "authorization = bAsIc DUMMY_LOWERCASE title=Hello",
+   "expected": "authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY_LOWERCASE"
+   ]
+  },
+  {
+   "id": "proxy-authorization",
+   "input": "Proxy-Authorization: Basic DUMMY_PROXY\nPROXY-AUTHORIZATION=beARer DUMMY_PROXY_BEARER",
+   "expected": "Proxy-Authorization=[REDACTED]\nPROXY-AUTHORIZATION=[REDACTED]",
+   "secrets": [
+    "DUMMY_PROXY",
+    "DUMMY_PROXY_BEARER"
+   ]
+  },
+  {
+   "id": "authorization-json",
+   "input": "{\"authorization\": \"Basic DUMMY_JSON\", \"title\": \"Hello\"}",
+   "expected": "{authorization=[REDACTED], \"title\": \"Hello\"}",
+   "secrets": [
+    "DUMMY_JSON"
+   ]
+  },
+  {
+   "id": "proxy-authorization-json",
+   "input": "{\"Proxy-Authorization\": \"Bearer DUMMY_PROXY_JSON\", \"title\": \"Hello\"}",
+   "expected": "{Proxy-Authorization=[REDACTED], \"title\": \"Hello\"}",
+   "secrets": [
+    "DUMMY_PROXY_JSON"
+   ]
+  },
+  {
+   "id": "authorization-single-quoted-value",
+   "input": "'Authorization' = 'Basic DUMMY_SINGLE_QUOTED' title=Hello",
+   "expected": "Authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY_SINGLE_QUOTED"
+   ]
+  },
+  {
+   "id": "authorization-quoted-credentials",
+   "input": "Authorization: Basic \"DUMMY DOUBLE QUOTED\"; Authorization=Token 'DUMMY SINGLE QUOTED' title=Hello",
+   "expected": "Authorization=[REDACTED]; Authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY DOUBLE QUOTED",
+    "DUMMY SINGLE QUOTED"
+   ]
+  },
+  {
+   "id": "authorization-escaped-quotes",
+   "input": "Authorization: \"Basic DUMMY_\\\"ESCAPED\\\"_CREDENTIAL\" title=Hello",
+   "expected": "Authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY_",
+    "ESCAPED",
+    "_CREDENTIAL"
+   ]
+  },
+  {
+   "id": "authorization-bare-values",
+   "input": "Authorization: DUMMY_BARE; Proxy-Authorization=DUMMY_BARE_PROXY",
+   "expected": "Authorization=[REDACTED]; Proxy-Authorization=[REDACTED]",
+   "secrets": [
+    "DUMMY_BARE",
+    "DUMMY_BARE_PROXY"
+   ]
+  },
+  {
+   "id": "authorization-bare-quoted-value",
+   "input": "Authorization: \"DUMMY BARE QUOTED\"",
+   "expected": "Authorization=[REDACTED]",
+   "secrets": [
+    "DUMMY BARE QUOTED"
+   ]
+  },
+  {
+   "id": "authorization-flattened-assignments",
+   "input": "Authorization: Basic abc otp=1 title=Hello",
+   "expected": "Authorization=[REDACTED] otp=[REDACTED] title=Hello",
+   "secrets": [
+    "abc",
+    "1"
+   ]
+  },
+  {
+   "id": "authorization-bare-flattened-assignments",
+   "input": "Authorization: DUMMY_BARE_FLAT otp=123456 title=Hello",
+   "expected": "Authorization=[REDACTED] otp=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY_BARE_FLAT",
+    "123456"
+   ]
+  },
+  {
+   "id": "authorization-bare-preserves-next-field",
+   "input": "Authorization: DUMMY_BARE_NEXT title=Hello",
+   "expected": "Authorization=[REDACTED] title=Hello",
+   "secrets": [
+    "DUMMY_BARE_NEXT"
+   ]
+  },
+  {
+   "id": "authorization-header-line-boundary",
+   "input": "Authorization: Basic DUMMY_LINE\r\nTitle: Hello\nAuthorization: DUMMY_BARE_LINE\ntitle=Hello",
+   "expected": "Authorization=[REDACTED]\r\nTitle: Hello\nAuthorization=[REDACTED]\ntitle=Hello",
+   "secrets": [
+    "DUMMY_LINE",
+    "DUMMY_BARE_LINE"
+   ]
+  },
+  {
+   "id": "authorization-empty-line-boundary",
+   "input": "Authorization:\ntitle=Hello\nProxy-Authorization=\r\nTitle: Hello",
+   "expected": "Authorization:\ntitle=Hello\nProxy-Authorization=\r\nTitle: Hello"
+  },
+  {
+   "id": "authorization-unicode-whitespace",
+   "input": "Authorization﻿: Basic\tDUMMY_SPACE title=Hello Proxy-Authorization: DUMMY_SPACE_PROXY Title: Hello",
+   "expected": "Authorization=[REDACTED] title=Hello Proxy-Authorization=[REDACTED] Title: Hello",
+   "secrets": [
+    "DUMMY_SPACE",
+    "DUMMY_SPACE_PROXY"
+   ]
+  },
+  {
+   "id": "authorization-assignment-boundaries",
+   "input": "notauthorization=keep my_authorization=keep authorization-extra=keep",
+   "expected": "notauthorization=keep my_authorization=keep authorization-extra=keep"
+  },
+  {
+   "id": "unicode-assignment-boundaries",
+   "input": "한password=hunter2 İpassword=xyz ſecret=visible SECRET: hi",
+   "expected": "한password=[REDACTED] İpassword=[REDACTED] ſecret=visible SECRET=[REDACTED]"
+  },
+  {
+   "id": "assignment-word-boundaries",
+   "input": "notpassword=keep my_password=keep x-api_key=hide",
+   "expected": "notpassword=keep my_password=keep x-api_key=[REDACTED]"
+  },
+  {
+   "id": "unicode-token-boundary",
+   "input": "한sk-abcdefghijklmnop0123456789 /sk-abcdefghijklmnop0123456789",
+   "expected": "한[REDACTED] /[REDACTED]"
+  },
+  {
+   "id": "javascript-whitespace",
+   "input": "Bearer﻿abcdefghij0123456789xyz; password﻿=﻿\"secret words\"",
+   "expected": "[REDACTED]; password=[REDACTED]"
+  },
+  {
+   "id": "token-minimum-length",
+   "input": "sk-abcdefghijklmnopq12 sk-abcdefghijklmnopqr12",
+   "expected": "sk-abcdefghijklmnopq12 [REDACTED]"
+  },
+  {
+   "id": "slugs-preserved",
+   "input": "desk-booking-system-configuration how-to-ask-a-good-question ask-abcdefghijklmnop0123456789 desk-abcdefghijklmnop0123456789",
+   "expected": "desk-booking-system-configuration how-to-ask-a-good-question ask-abcdefghijklmnop0123456789 desk-abcdefghijklmnop0123456789"
+  },
+  {
+   "id": "token-with-digit",
+   "input": "Token: sk-abcdefghijklmnop0123456789 ghp_abcdefghijklmnop0123456789 github_pat_abcdefghijklmnop0123456789",
+   "expected": "Token: [REDACTED] [REDACTED] [REDACTED]"
+  },
+  {
+   "id": "token-no-digit",
+   "input": "sk-abcdefghijklmnopqrstuvwxyz ghp_abcdefghijklmnopqrstuvwxyz github_pat_abcdefghijklmnopqrstuvwxyz",
+   "expected": "sk-abcdefghijklmnopqrstuvwxyz ghp_abcdefghijklmnopqrstuvwxyz github_pat_abcdefghijklmnopqrstuvwxyz"
+  },
+  {
+   "id": "token-lookbehind",
+   "input": "prefix-sk-abcdefghijklmnop0123456789 xsk-abcdefghijklmnop0123456789 _sk-abcdefghijklmnop0123456789 sk-abcdefghijklmnop0123456789",
+   "expected": "prefix-sk-abcdefghijklmnop0123456789 xsk-abcdefghijklmnop0123456789 _sk-abcdefghijklmnop0123456789 [REDACTED]"
+  },
+  {
+   "id": "bearer-digit-lookahead",
+   "input": "Bearer abcdefghij0123456789xyz; Bearer abcdefghijklmnopqrstuvwxyz; bearer abcdefghij0123456789xyz",
+   "expected": "[REDACTED]; Bearer abcdefghijklmnopqrstuvwxyz; bearer abcdefghij0123456789xyz"
+  },
+  {
+   "id": "jwt-text",
+   "input": "JWT: eyJhbGciOiJIUzI1.eyJzdWIiOiIx.c2lnbmF0dXJl",
+   "expected": "JWT: [REDACTED]"
+  },
+  {
+   "id": "assignments",
+   "input": "password=hunter2, api_key: short; \"password\": \"two words\", passwd=abc otp=123456 secret: xyz",
+   "expected": "password=[REDACTED], api_key=[REDACTED]; password=[REDACTED], passwd=[REDACTED] otp=[REDACTED] secret=[REDACTED]"
+  },
+  {
+   "id": "quoted-and-escaped-assignments",
+   "input": "'api key': 'hello world'; password=\"escaped \\\"quote\\\"\"; access-token: private; refresh_token=123",
+   "expected": "api key=[REDACTED]; password=[REDACTED]; access-token=[REDACTED]; refresh_token=[REDACTED]"
+  },
+  {
+   "id": "authorization-cookie",
+   "input": "Authorization: Bearer abcdefghij0123456789xyz\nCookie=fixture-cookie",
+   "expected": "Authorization=[REDACTED]\nCookie=[REDACTED]"
+  }
+ ]
+}

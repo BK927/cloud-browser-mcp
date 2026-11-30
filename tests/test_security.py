@@ -1,4 +1,6 @@
+import json
 import socket
+from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
@@ -61,6 +63,18 @@ def test_credential_tokens_are_detected_and_redacted(token):
     assert TOKEN.search(text)
     assert token not in redact(text)
     assert "[REDACTED]" in redact(text)
+
+
+SHARED_TEXT_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "redaction_text_cases.json").read_text(encoding="utf-8")
+)["cases"]
+
+
+@pytest.mark.parametrize("case", SHARED_TEXT_CASES, ids=[c["id"] for c in SHARED_TEXT_CASES])
+def test_shared_text_masking_cases(case):
+    out = redact(case["input"])
+    assert out == case["expected"]
+    assert not [secret for secret in case.get("secrets", []) if secret in out]
 
 
 @pytest.mark.parametrize(

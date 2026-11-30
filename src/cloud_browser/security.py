@@ -30,18 +30,39 @@ SENSITIVE = re.compile(
     r"password|passwd|one.?time|otp|auth.?code|auth.?token|verification.?code|credit.?card|card.?number|cc-number|cc-csc|secret|api.?key|access.?token|refresh.?token|security.?answer|비밀번호|인증\s*(번호|코드)|일회용\s*(번호|코드)|카드\s*번호|보안\s*답변",
     re.I,
 )
+# Whitespace as JavaScript's \s defines it (Python's \s omits U+FEFF), and the same
+# without line breaks. TOKEN, SECRET_ASSIGNMENT and AUTHORIZATION are kept identical to
+# home-mcp web-read (Python and JS) so every reader masks the same text.
+SPACE = r"\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+INLINE_SPACE = SPACE.replace(r"\n", "").replace(r"\r", "").replace(r"\u2028\u2029", "")
 TOKEN = re.compile(
-    r"(?<![A-Za-z0-9_-])(?:"
-    r"Bearer\s+(?=[A-Za-z0-9._~+/=-]*[0-9])[A-Za-z0-9._~+/=-]{20,}"
-    r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
-    r"|(?:sk-|ghp_|github_pat_)(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{20,})"
+    (
+        r"(?<![A-Za-z0-9_-])(?:"
+        r"Bearer\s+(?=[A-Za-z0-9._~+/=-]*[0-9])[A-Za-z0-9._~+/=-]{20,}"
+        r"|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
+        r"|(?:sk-|ghp_|github_pat_)(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{20,})"
+    ).replace(r"\s", "[" + SPACE + "]")
 )
+# ASCII \b, so a key glued to Hangul or other letters ("한password=") still matches.
 SECRET_ASSIGNMENT = re.compile(
-    r"(?i)[\"']?\b(password|passwd|otp|authorization|cookie|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|secret)[\"']?\s*[:=]\s*(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|[^\s,;<>{}\[\]]+)"
+    r"""["']?(?a:\b(password|passwd|otp|cookie|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|secret))["']?\s*[:=]\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;<>{}\[\]]+)""".replace(
+        r"\s*", "[" + SPACE + "]*"
+    ).replace(r"\s", SPACE),
+    re.I,
+)
+# Consume at most a scheme plus one credential, without crossing a line or the next
+# assignment. A scheme alone ("Basic", "Digest", ...) must not end the match, or the
+# credential after it would leak.
+AUTHORIZATION = re.compile(
+    r"""["']?(?a:\b((?:proxy-)?authorization))["']?\h*[:=]\h*(?:(?:Basic|Bearer|Digest|Token|Negotiate)\h+|[A-Za-z][A-Za-z0-9_-]*\h+(?![A-Za-z_][A-Za-z0-9_-]*\h*[:=][^=\s,;<>{}\[\]]))?(?:"(?:\\.|[^"\\\r\n\u2028\u2029])*"|'(?:\\.|[^'\\\r\n\u2028\u2029])*'|[^\s,;<>{}\[\]"'])+""".replace(
+        r"\h", "[" + INLINE_SPACE + "]"
+    ).replace(r"\s", SPACE),
+    re.I | re.A,
 )
 
 
 def redact(text: str) -> str:
+    text = AUTHORIZATION.sub(lambda m: m.group(1) + "=[REDACTED]", text)
     return SECRET_ASSIGNMENT.sub(
         lambda m: m.group(1) + "=[REDACTED]", TOKEN.sub("[REDACTED]", text)
     )
