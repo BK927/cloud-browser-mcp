@@ -151,3 +151,31 @@ def test_action_schema_rejects_unadvertised_actions_and_extra_keys():
             schema.validate_python(value)
     with pytest.raises(ValidationError):
         Configuration(viewport_width=1920)
+
+
+@pytest.mark.parametrize(
+    ("keys", "modifiers", "expected_keys", "expected_modifiers"),
+    [
+        (["Enter"], [], ["ENTER"], []),
+        ("enter", [], ["ENTER"], []),
+        (["Return"], [], ["ENTER"], []),
+        (["Esc"], [], ["ESCAPE"], []),
+        (["ArrowUp"], ["Shift"], ["ARROWUP"], ["SHIFT"]),
+        (["Page Down"], [], ["PAGEDOWN"], []),
+        ([" "], [], ["SPACE"], []),
+        (["a"], ["Ctrl"], ["A"], ["CONTROL"]),
+        (["k"], ["Cmd", "Option"], ["K"], ["META", "ALT"]),
+    ],
+)
+def test_keypress_accepts_common_key_spellings(keys, modifiers, expected_keys, expected_modifiers):
+    action = TypeAdapter(Action).validate_python(
+        {"type": "keypress", "node_id": "node_1", "keys": keys, "modifiers": modifiers}
+    )
+    assert action.keys == expected_keys
+    assert action.modifiers == expected_modifiers
+
+
+@pytest.mark.parametrize("keys", [["F5"], ["1"], ["ENTER", "TAB"], ["Ctrl+A"], [], [3]])
+def test_keypress_still_rejects_unlisted_or_multiple_keys(keys):
+    with pytest.raises(ValidationError):
+        TypeAdapter(Action).validate_python({"type": "keypress", "node_id": "node_1", "keys": keys})

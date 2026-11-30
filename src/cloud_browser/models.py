@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -32,6 +32,29 @@ class TypeAction(StrictModel):
         if len(self.text) * self.interval_ms > 8000:
             raise ValueError("Sequential typing delay must total at most 8 seconds")
         return self
+
+
+_KEY_ALIASES = {
+    "RETURN": "ENTER",
+    "ESC": "ESCAPE",
+    "SPACEBAR": "SPACE",
+    "DEL": "DELETE",
+    "UP": "ARROWUP",
+    "DOWN": "ARROWDOWN",
+    "LEFT": "ARROWLEFT",
+    "RIGHT": "ARROWRIGHT",
+}
+_MODIFIER_ALIASES = {"CTRL": "CONTROL", "CMD": "META", "COMMAND": "META", "OPTION": "ALT"}
+
+
+def _key_name(value, aliases):
+    """Map the spellings models usually send ("Enter", "Esc", "Page Down") to the enum."""
+    if not isinstance(value, str):
+        return value
+    if value == " ":
+        return "SPACE"
+    name = value.strip().upper().replace(" ", "").replace("_", "")
+    return aliases.get(name, name)
 
 
 class KeyAction(StrictModel):
@@ -84,6 +107,18 @@ class KeyAction(StrictModel):
     modifiers: list[Literal["ALT", "CONTROL", "META", "SHIFT"]] = Field(
         default_factory=list, max_length=4
     )
+
+    @field_validator("keys", mode="before")
+    @classmethod
+    def normalize_keys(cls, value):
+        if isinstance(value, str):
+            value = [value]
+        return [_key_name(k, _KEY_ALIASES) for k in value] if isinstance(value, list) else value
+
+    @field_validator("modifiers", mode="before")
+    @classmethod
+    def normalize_modifiers(cls, value):
+        return [_key_name(m, _MODIFIER_ALIASES) for m in value] if isinstance(value, list) else value
 
 
 class SelectAction(StrictModel):
