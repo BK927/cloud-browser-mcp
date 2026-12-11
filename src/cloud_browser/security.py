@@ -81,15 +81,21 @@ def redact_tree(value):
 
 def reader_safe_url(url: str) -> str:
     """Preserve public navigation parameters while withholding authentication values."""
-    whole_secret_keys = {
+    # Names that also carry public navigation values (a stock `code=005930`, a news
+    # section `sid=105`, a talk `session=3`): only these keep a short numeric value.
+    ambiguous_keys = {
         "code",
         "state",
         "key",
-        "sig",
         "sid",
-        "auth",
         "session",
         "sess",
+    }
+    # Credential names: withheld whatever the value looks like, because one-time
+    # codes and PINs are exactly the short numbers the exception above keeps.
+    whole_secret_keys = {
+        "sig",
+        "auth",
         "nonce",
         "ticket",
         "assertion",
@@ -111,6 +117,8 @@ def reader_safe_url(url: str) -> str:
         "apikey",
         "api_key",
         "otp",
+        "pin",
+        "passcode",
         "jwt",
         "saml",
         "samlresponse",
@@ -121,6 +129,13 @@ def reader_safe_url(url: str) -> str:
     compound_secret_keys = {key for key in part_secret_keys if "_" in key} | {
         "session_id",
         "saml_response",
+        "auth_code",
+        "otp_code",
+        "verification_code",
+        "verify_code",
+        "confirm_code",
+        "access_code",
+        "security_code",
     }
     try:
         p = urlsplit(url)
@@ -134,13 +149,15 @@ def reader_safe_url(url: str) -> str:
             separated = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key)
             parts = re.split(r"[^a-z0-9]+", separated.casefold())
             normalized = "_".join(parts)
-            secret_key = (
+            credential_key = (
                 normalized in whole_secret_keys
                 or any(part in part_secret_keys for part in parts)
                 or any(f"_{key}_" in f"_{normalized}_" for key in compound_secret_keys)
             )
+            ambiguous_key = normalized in ambiguous_keys
             if (
-                (secret_key and not re.fullmatch(r"[0-9]{1,6}", value))
+                credential_key
+                or (ambiguous_key and not re.fullmatch(r"[0-9]{1,6}", value))
                 or TOKEN.search(value)
                 or SECRET_ASSIGNMENT.search(value)
                 or re.search(r"[A-Za-z0-9_-]{40,}", value)

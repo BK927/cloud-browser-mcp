@@ -638,14 +638,39 @@ def test_navigation_pacing_environment_settings(monkeypatch):
     assert cfg.navigation_min_interval_ms == 0 and cfg.navigation_per_host_per_minute == 600
 
 
-@pytest.mark.parametrize(
-    "key", ["token", "code", "state", "session", "accessToken", "X-Amz-Signature"]
-)
-def test_reader_secret_keys_keep_only_short_numeric_values(key):
+@pytest.mark.parametrize("key", ["code", "state", "session", "sid", "key"])
+def test_reader_ambiguous_keys_keep_only_short_numeric_values(key):
     assert parse_qs(urlsplit(reader_safe_url(f"https://example.com/?{key}=123456")).query)[key] == [
         "123456"
     ]
     assert parse_qs(urlsplit(reader_safe_url(f"https://example.com/?{key}=1234567")).query)[
+        key
+    ] == ["[REDACTED]"]
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "token",
+        "accessToken",
+        "X-Amz-Signature",
+        "otp",
+        "password",
+        "pwd",
+        "pin",
+        "pinCode",
+        "passcode",
+        "auth",
+        "auth_code",
+        "verificationCode",
+        "otp_code",
+        "session_id",
+    ],
+)
+@pytest.mark.parametrize("value", ["1", "1234", "123456", "abc"])
+def test_reader_credential_keys_redact_short_numbers_too(key, value):
+    # One-time codes and PINs are short numbers; a credential name never keeps them.
+    assert parse_qs(urlsplit(reader_safe_url(f"https://example.com/?{key}={value}")).query)[
         key
     ] == ["[REDACTED]"]
 
