@@ -2,6 +2,10 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
+> **Archived (2026-12-12).** This project is no longer maintained. The owner's own
+> deployment moved to a different stack, and no further fixes or releases are planned.
+> The code stays available as-is under the MIT license.
+
 A single-user, self-hosted [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 server designed to let web ChatGPT operate a dedicated Chromium browser on your
 own server. It returns real MCP image content, keeps website login and approval in a
